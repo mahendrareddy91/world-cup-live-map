@@ -1,0 +1,13 @@
+{
+  "name": "world-cup-live-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "build": "node scripts/validate-app.mjs",
+    "refresh:data": "node scripts/fetch-world-cup-data.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
