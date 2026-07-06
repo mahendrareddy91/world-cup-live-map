@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-07-05T21:14:18.171Z",
+  "fetchedAt": "2026-07-06T00:21:39.832Z",
   "source": {
     "scoreboardUrl": "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard?dates=20260611-20260720&limit=200",
     "standingsUrl": "https://site.api.espn.com/apis/v2/sports/soccer/fifa.world/standings",
@@ -10,8 +10,8 @@
     "competition": "2026 FIFA World Cup",
     "currentStage": "Round of 16",
     "totalMatches": 104,
-    "completedMatches": 90,
-    "liveMatches": 1,
+    "completedMatches": 91,
+    "liveMatches": 0,
     "scheduledMatches": 13,
     "stageCounts": {
       "group-stage": 72,
@@ -22,7 +22,7 @@
       "3rd-place-match": 1,
       "final": 1
     },
-    "focusMatchId": "760504",
+    "focusMatchId": "760505",
     "calendar": []
   },
   "groups": [
@@ -5444,14 +5444,14 @@
       "stageLabel": "Round of 16",
       "stageOrder": 2,
       "date": "2026-07-05T20:00Z",
-      "statusKind": "live",
-      "statusText": "Second Half",
-      "shortStatus": "52'",
-      "clock": "52'",
+      "statusKind": "complete",
+      "statusText": "Full Time",
+      "shortStatus": "FT",
+      "clock": "90'+11'",
       "period": 2,
-      "completed": false,
-      "winnerId": "",
-      "winnerName": "",
+      "completed": true,
+      "winnerId": "464",
+      "winnerName": "Norway",
       "venue": "MetLife Stadium",
       "city": "East Rutherford, New Jersey",
       "country": "USA",
@@ -5463,7 +5463,7 @@
           "abbreviation": "BRA",
           "logo": "https://a.espncdn.com/i/teamlogos/countries/500/bra.png",
           "color": "#fee000",
-          "score": "0",
+          "score": "1",
           "winner": false,
           "homeAway": "home",
           "placeholder": false
@@ -5475,13 +5475,13 @@
           "abbreviation": "NOR",
           "logo": "https://a.espncdn.com/i/teamlogos/countries/500/nor.png",
           "color": "#C8102E",
-          "score": "0",
-          "winner": false,
+          "score": "2",
+          "winner": true,
           "homeAway": "away",
           "placeholder": false
         }
       ],
-      "summaryUrl": "https://www.espn.com/soccer/match/_/gameId/760504"
+      "summaryUrl": "https://www.espn.com/soccer/match/_/gameId/760504/norway-brazil"
     },
     {
       "id": "760505",
@@ -5490,7 +5490,7 @@
       "stage": "round-of-16",
       "stageLabel": "Round of 16",
       "stageOrder": 2,
-      "date": "2026-07-06T00:00Z",
+      "date": "2026-07-06T01:00Z",
       "statusKind": "scheduled",
       "statusText": "Scheduled",
       "shortStatus": "Scheduled",
@@ -5814,8 +5814,8 @@
     },
     {
       "id": "760512",
-      "name": "Round of 16 4 Winner at Round of 16 3 Winner",
-      "shortName": "RD16 W4 @ RD16 W3",
+      "name": "Round of 16 4 Winner at Norway",
+      "shortName": "RD16 W4 @ NOR",
       "stage": "quarterfinals",
       "stageLabel": "Quarterfinals",
       "stageOrder": 3,
@@ -5833,16 +5833,16 @@
       "country": "USA",
       "competitors": [
         {
-          "id": "19284",
-          "name": "Round of 16 3 Winner",
-          "shortName": "RD16 W3",
-          "abbreviation": "RD16 W3",
-          "logo": "",
-          "color": "#000000",
-          "score": "",
+          "id": "464",
+          "name": "Norway",
+          "shortName": "Norway",
+          "abbreviation": "NOR",
+          "logo": "https://a.espncdn.com/i/teamlogos/countries/500/nor.png",
+          "color": "#C8102E",
+          "score": "0",
           "winner": false,
           "homeAway": "home",
-          "placeholder": true
+          "placeholder": false
         },
         {
           "id": "19285",
@@ -5857,7 +5857,7 @@
           "placeholder": true
         }
       ],
-      "summaryUrl": "https://www.espn.com/soccer/match/_/gameId/760512/round-of-16-4-winner-round-of-16-3-winner"
+      "summaryUrl": "https://www.espn.com/soccer/match/_/gameId/760512/round-of-16-4-winner-norway"
     },
     {
       "id": "760513",
