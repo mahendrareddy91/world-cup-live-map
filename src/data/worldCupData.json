@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-07-06T00:21:39.832Z",
+  "fetchedAt": "2026-07-06T00:43:34.022Z",
   "source": {
     "scoreboardUrl": "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard?dates=20260611-20260720&limit=200",
     "standingsUrl": "https://site.api.espn.com/apis/v2/sports/soccer/fifa.world/standings",

@@ -233,6 +233,26 @@ function formatShortDate(value, match = null) {
   return `${formatted} ${timeZoneLabel(match)}`;
 }
 
+function addDays(value, days) {
+  return new Date(new Date(value).getTime() + days * 24 * 60 * 60 * 1000);
+}
+
+function dateKeyForZone(value, timeZone) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date(value));
+  const dayParts = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${dayParts.year}-${dayParts.month}-${dayParts.day}`;
+}
+
+function scheduleWindowLabel() {
+  if (state.timeMode === "venue") return "Venue dates";
+  return `${timeZoneLabel()} window`;
+}
+
 function matchTitle(match) {
   if (!match) return "No match selected";
   const names = match.competitors.map((team) => team.shortName || team.name);
@@ -847,6 +867,96 @@ function renderFocusStrip() {
   `;
 }
 
+function todayTomorrowSchedule(baseDate = new Date()) {
+  const buckets = [
+    { id: "today", label: "Today", matches: [] },
+    { id: "tomorrow", label: "Tomorrow", matches: [] }
+  ];
+
+  state.data.matches.forEach((match) => {
+    if (!match.date) return;
+    const zone = activeTimeZone(match);
+    const matchKey = dateKeyForZone(match.date, zone);
+    const todayKey = dateKeyForZone(baseDate, zone);
+    const tomorrowKey = dateKeyForZone(addDays(baseDate, 1), zone);
+
+    if (matchKey === todayKey) buckets[0].matches.push(match);
+    if (matchKey === tomorrowKey) buckets[1].matches.push(match);
+  });
+
+  buckets.forEach((bucket) => {
+    bucket.matches.sort((a, b) => new Date(a.date) - new Date(b.date));
+  });
+
+  return buckets;
+}
+
+function scheduleScore(match) {
+  if (match.statusKind === "scheduled") return "Kickoff set";
+  if (shouldHideScores(match)) return "Score hidden";
+  return match.competitors.map((team) => `${team.abbreviation} ${displayScore(team, match)}`).join(" - ");
+}
+
+function renderTodayTomorrowMatch(match) {
+  const selected = state.selectedId === match.id;
+  const venue = [match.city, match.country].filter(Boolean).join(", ");
+  return `
+    <article
+      class="schedule-match status-${match.statusKind} ${selected ? "is-selected" : ""}"
+      data-match-id="${escapeHtml(match.id)}"
+      tabindex="0"
+      aria-label="${escapeHtml(matchTitle(match))}"
+    >
+      <div class="schedule-match-main">
+        <span>${escapeHtml(match.stageLabel)}</span>
+        <strong>${escapeHtml(matchTitle(match))}</strong>
+      </div>
+      <div class="schedule-match-meta">
+        <span>${icon("clock")}${escapeHtml(formatShortDate(match.date, match))}</span>
+        ${venue ? `<span>${icon("mapPin")}${escapeHtml(venue)}</span>` : ""}
+      </div>
+      <b>${escapeHtml(scheduleScore(match))}</b>
+    </article>
+  `;
+}
+
+function renderTodayTomorrowSchedule() {
+  const buckets = todayTomorrowSchedule();
+  const total = buckets.reduce((sum, bucket) => sum + bucket.matches.length, 0);
+  return `
+    <section class="today-window" aria-labelledby="today-window-heading">
+      <div class="today-window-head">
+        <div>
+          <span>${escapeHtml(scheduleWindowLabel())}</span>
+          <h3 id="today-window-heading">Today & tomorrow</h3>
+        </div>
+        <strong>${total}</strong>
+      </div>
+      <div class="today-window-grid">
+        ${buckets
+          .map(
+            (bucket) => `
+              <section class="day-column" aria-label="${escapeHtml(bucket.label)} matches">
+                <header>
+                  <span>${escapeHtml(bucket.label)}</span>
+                  <strong>${bucket.matches.length}</strong>
+                </header>
+                <div class="day-match-list">
+                  ${
+                    bucket.matches.length
+                      ? bucket.matches.map(renderTodayTomorrowMatch).join("")
+                      : `<p class="empty-day">No matches</p>`
+                  }
+                </div>
+              </section>
+            `
+          )
+          .join("")}
+      </div>
+    </section>
+  `;
+}
+
 function renderAlertBanner() {
   const text =
     state.alert ||
@@ -1127,6 +1237,7 @@ function renderMap() {
       </div>
       ${renderAlertBanner()}
       ${renderFocusStrip()}
+      ${renderTodayTomorrowSchedule()}
       ${renderFeatureControls()}
       ${renderControls()}
       ${renderBracket()}

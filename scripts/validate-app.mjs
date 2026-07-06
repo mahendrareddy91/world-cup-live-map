@@ -128,6 +128,7 @@ const checks = [
   ["app includes followed-team calendar", js.includes("calendar-followed")],
   ["app includes auto refresh alerts", js.includes("scheduleAutoRefresh")],
   ["app includes timeline panel", js.includes("renderTimelinePanel")],
+  ["app includes today and tomorrow schedule", js.includes("renderTodayTomorrowSchedule")],
   ["app includes PNG export", js.includes("exportBracketPng")],
   ["app includes timezone switcher", js.includes("data-time-mode")],
   ["app refresh falls back to public ESPN APIs", js.includes("fetchLiveWorldCupData") && js.includes("SCOREBOARD_URL")],
