@@ -387,6 +387,19 @@ function matchWinnerMatchesTeam(match, team) {
   return winner ? sameTeam(winner, team) : false;
 }
 
+function matchContainsTeam(match, team) {
+  if (!match || !team || team.placeholder) return false;
+  return match.competitors.some((competitor) => sameTeam(competitor, team));
+}
+
+function feederIndexForTeam(currentMatches, team) {
+  const winnerIndex = currentMatches.findIndex((candidate) => matchWinnerMatchesTeam(candidate, team));
+  if (winnerIndex >= 0) return winnerIndex;
+
+  const containingMatches = currentMatches.filter((candidate) => matchContainsTeam(candidate, team));
+  return containingMatches.length === 1 ? currentMatches.findIndex((candidate) => candidate.id === containingMatches[0].id) : -1;
+}
+
 function parseFeederRefs(match, feederStage) {
   const text = [
     match.name,
@@ -410,6 +423,19 @@ function parseFeederRefs(match, feederStage) {
   return [...refs].sort((a, b) => a - b);
 }
 
+function feederRefsForNextMatch(nextMatch, currentMatches, feederStage) {
+  const refs = new Set(parseFeederRefs(nextMatch, feederStage));
+
+  nextMatch.competitors
+    .filter((team) => !team.placeholder)
+    .forEach((team) => {
+      const feederIndex = feederIndexForTeam(currentMatches, team);
+      if (feederIndex >= 0) refs.add(feederIndex + 1);
+    });
+
+  return [...refs].filter((ref) => ref >= 1 && ref <= currentMatches.length).sort((a, b) => a - b);
+}
+
 function pushUnique(list, match) {
   if (match && !list.some((item) => item.id === match.id)) list.push(match);
 }
@@ -418,7 +444,7 @@ function orderStageByNextStage(currentMatches, nextMatches, feederStage) {
   const ordered = [];
 
   for (const nextMatch of nextMatches) {
-    const refs = parseFeederRefs(nextMatch, feederStage);
+    const refs = feederRefsForNextMatch(nextMatch, currentMatches, feederStage);
     if (refs.length) {
       refs.forEach((ref) => pushUnique(ordered, currentMatches[ref - 1]));
       continue;
@@ -502,6 +528,14 @@ function getStageMatches(slug) {
 
 function rowStartFor(index, span) {
   return index * span + 1;
+}
+
+function bracketSlotLabel(match, index, stage) {
+  if (!state.data || !stage.short) return `${stage.short}-${index + 1}`;
+  const stageMatches = state.data.matches.filter((candidate) => candidate.stage === stage.slug);
+  const slot = stageMatches.findIndex((candidate) => candidate.id === match.id);
+  if (stageMatches.length <= 1) return stage.short;
+  return `${stage.short}-${slot >= 0 ? slot + 1 : index + 1}`;
 }
 
 function yCenter(index, span) {
@@ -603,7 +637,7 @@ function renderMatchCard(match, index, stage) {
     >
       <div class="match-topline">
         <span class="status-pill">${escapeHtml(statusLabel(match))}</span>
-        <span>${escapeHtml(stage.short)}-${index + 1}</span>
+        <span>${escapeHtml(bracketSlotLabel(match, index, stage))}</span>
       </div>
       <div class="match-teams">
         ${match.competitors.map((team) => renderTeamLine(team, match)).join("")}
