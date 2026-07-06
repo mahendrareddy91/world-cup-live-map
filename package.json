@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node server.mjs",
     "build": "node scripts/validate-app.mjs",
-    "refresh:data": "node scripts/fetch-world-cup-data.mjs"
+    "refresh:data": "node scripts/fetch-world-cup-data.mjs",
+    "refresh:highlights": "node scripts/fetch-youtube-highlights.mjs"
   },
   "dependencies": {},
   "devDependencies": {}

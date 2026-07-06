@@ -3,11 +3,25 @@ const app = document.querySelector("#app");
 const GRID = {
   colWidth: 230,
   colGap: 32,
-  rowHeight: 136,
+  rowHeight: 164,
   rowGap: 18,
   headerHeight: 50,
   columns: 5,
   rows: 16
+};
+
+const FIFA_HIGHLIGHTS_PLAYLIST_URL = "https://www.youtube.com/playlist?list=PLBRLtDhTHh5o";
+const FIFA_CHANNEL_URL = "https://www.youtube.com/@fifa";
+
+const TEAM_ALIASES = {
+  BIH: ["Bosnia-Herzegovina", "Bosnia and Herzegovina"],
+  CPV: ["Cape Verde", "Cabo Verde"],
+  CIV: ["Ivory Coast", "Cote d'Ivoire", "Cote d Ivoire"],
+  CUW: ["Curacao"],
+  KOR: ["South Korea", "Korea Republic"],
+  RSA: ["South Africa"],
+  TUR: ["Turkiye", "Turkey"],
+  USA: ["USA", "United States", "United States of America"]
 };
 
 GRID.width = GRID.columns * GRID.colWidth + (GRID.columns - 1) * GRID.colGap;
@@ -30,6 +44,7 @@ const FILTERS = [
 
 const state = {
   data: null,
+  highlights: null,
   selectedId: "",
   filter: "all",
   query: "",
@@ -57,7 +72,9 @@ function icon(name) {
     mapPin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     calendar:
-      '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/>'
+      '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/>',
+    youtube:
+      '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="m10 9 5 3-5 3Z"/>'
   };
   return `<svg ${attrs}>${paths[name] || ""}</svg>`;
 }
@@ -101,6 +118,85 @@ function matchTitle(match) {
   if (!match) return "No match selected";
   const names = match.competitors.map((team) => team.shortName || team.name);
   return names.length === 2 ? `${names[0]} vs ${names[1]}` : match.name;
+}
+
+function normalizeForSearch(value = "") {
+  return String(value)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replaceAll("&", " and ")
+    .replace(/[^a-z0-9]+/gi, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function uniqueValues(values) {
+  return [...new Set(values.filter(Boolean))];
+}
+
+function teamNameOptions(team) {
+  const aliases = TEAM_ALIASES[team.abbreviation] || [];
+  return uniqueValues([team.name, team.shortName, team.abbreviation, ...aliases]).map(normalizeForSearch);
+}
+
+function highlightIncludesTeam(highlight, team) {
+  const title = normalizeForSearch(highlight.title);
+  return teamNameOptions(team).some((option) => option && title.includes(option));
+}
+
+function findOfficialHighlight(match) {
+  if (!match?.completed || !Array.isArray(state.highlights?.highlights)) return null;
+  if (match.competitors.some((team) => team.placeholder)) return null;
+  return (
+    state.highlights.highlights.find((highlight) =>
+      match.competitors.every((team) => highlightIncludesTeam(highlight, team))
+    ) || null
+  );
+}
+
+function officialHighlightQuery(match) {
+  const teams = match?.competitors
+    ?.filter((team) => !team.placeholder)
+    .map((team) => team.shortName || team.name)
+    .join(" ");
+  return `${teams || match?.name || "World Cup"} highlights FIFA World Cup 2026`;
+}
+
+function getHighlightLink(match) {
+  const verified = findOfficialHighlight(match);
+  if (verified) {
+    return {
+      url: verified.url,
+      label: "Highlights",
+      title: `Official FIFA highlights: ${verified.title}`,
+      verified: true
+    };
+  }
+
+  return {
+    url: `${FIFA_CHANNEL_URL}/search?query=${encodeURIComponent(officialHighlightQuery(match))}`,
+    label: "Find highlights",
+    title: "Search the official FIFA YouTube channel for this match",
+    verified: false
+  };
+}
+
+function renderHighlightLink(match, context = "card") {
+  const highlight = getHighlightLink(match);
+  const verifiedText = highlight.verified ? "Official FIFA video" : "Official FIFA search";
+  return `
+    <a
+      class="highlight-link ${highlight.verified ? "is-verified" : ""} ${context === "detail" ? "detail-highlight" : ""}"
+      href="${escapeHtml(highlight.url)}"
+      target="_blank"
+      rel="noreferrer"
+      title="${escapeHtml(highlight.title)}"
+      data-highlight-link
+    >
+      ${icon("youtube")}
+      <span>${escapeHtml(context === "detail" ? verifiedText : highlight.label)}</span>
+    </a>
+  `;
 }
 
 function teamSearchText(match) {
@@ -237,6 +333,9 @@ function renderMatchCard(match, index, stage) {
         <span>${icon("clock")}${escapeHtml(formatShortDate(match.date))}</span>
         ${venue ? `<span>${icon("mapPin")}${escapeHtml(venue)}</span>` : ""}
       </div>
+      <div class="match-actions">
+        ${renderHighlightLink(match)}
+      </div>
     </article>
   `;
 }
@@ -273,6 +372,9 @@ function renderBracket() {
         </div>
         <div class="match-teams">
           ${thirdPlace.competitors.map((team) => renderTeamLine(team, thirdPlace)).join("")}
+        </div>
+        <div class="match-actions">
+          ${renderHighlightLink(thirdPlace)}
         </div>
       </article>
     `
@@ -484,6 +586,7 @@ function renderSelectedPanel() {
       <a class="source-link" href="${escapeHtml(sourceLink)}" target="_blank" rel="noreferrer">
         ${icon("external")} Match source
       </a>
+      ${renderHighlightLink(match, "detail")}
     </section>
   `;
 }
@@ -515,6 +618,44 @@ function renderThirdPlaceTable() {
   `;
 }
 
+function scoreSummary(match) {
+  if (match.statusKind === "scheduled") return "Upcoming";
+  return match.competitors.map((team) => `${team.abbreviation} ${team.score || "-"}`).join(" - ");
+}
+
+function renderHighlightRow(match) {
+  const verified = Boolean(findOfficialHighlight(match));
+  return `
+    <div class="highlight-row ${verified ? "has-video" : ""}">
+      <span class="stage-chip">${escapeHtml(match.stageLabel)}</span>
+      <strong>${escapeHtml(matchTitle(match))}</strong>
+      <span>${escapeHtml(scoreSummary(match))}</span>
+      <span>${escapeHtml(formatShortDate(match.date))}</span>
+      ${renderHighlightLink(match, "library")}
+    </div>
+  `;
+}
+
+function renderHighlightsPanel() {
+  const verifiedCount = state.data.matches.filter((match) => findOfficialHighlight(match)).length;
+  return `
+    <section class="highlights-panel">
+      <div class="panel-title">
+        <span>Official FIFA YouTube</span>
+        <h2>Every match video link</h2>
+      </div>
+      <div class="highlights-summary">
+        ${renderMetric("Direct FIFA videos", String(verifiedCount), "good")}
+        ${renderMetric("Official search fallbacks", String(state.data.matches.length - verifiedCount), "warn")}
+        ${renderMetric("Total fixtures", String(state.data.matches.length))}
+      </div>
+      <div class="highlight-list">
+        ${state.data.matches.map(renderHighlightRow).join("")}
+      </div>
+    </section>
+  `;
+}
+
 function renderMap() {
   return `
     <section class="map-pane" aria-labelledby="map-heading">
@@ -541,6 +682,7 @@ function renderFooter() {
       <span>${escapeHtml(state.message || "Data seed and live refresh use ESPN; format reference uses FIFA.")}</span>
       <a href="${escapeHtml(state.data.source.bracketUrl)}" target="_blank" rel="noreferrer">ESPN bracket</a>
       <a href="${escapeHtml(state.data.source.formatUrl)}" target="_blank" rel="noreferrer">FIFA format</a>
+      <a href="${escapeHtml(FIFA_HIGHLIGHTS_PLAYLIST_URL)}" target="_blank" rel="noreferrer">FIFA highlights</a>
     </footer>
   `;
 }
@@ -582,6 +724,7 @@ function render() {
         ${renderSelectedPanel()}
         ${renderThirdPlaceTable()}
       </section>
+      ${renderHighlightsPanel()}
       ${renderFooter()}
     </div>
   `;
@@ -729,6 +872,8 @@ async function refreshLiveData() {
 }
 
 app.addEventListener("click", (event) => {
+  if (event.target.closest("[data-highlight-link]")) return;
+
   const action = event.target.closest("[data-action]");
   if (action?.dataset.action === "refresh") {
     refreshLiveData();
@@ -759,6 +904,8 @@ app.addEventListener("click", (event) => {
 
 app.addEventListener("keydown", (event) => {
   if (event.key !== "Enter" && event.key !== " ") return;
+  if (event.target.closest("[data-highlight-link]")) return;
+
   const matchCard = event.target.closest("[data-match-id]");
   if (matchCard) {
     event.preventDefault();
@@ -777,9 +924,13 @@ app.addEventListener("input", (event) => {
 async function init() {
   renderLoading();
   try {
-    const response = await fetch(new URL("./data/worldCupData.json", import.meta.url), { cache: "no-store" });
+    const [response, highlightsResponse] = await Promise.all([
+      fetch(new URL("./data/worldCupData.json", import.meta.url), { cache: "no-store" }),
+      fetch(new URL("./data/youtubeHighlights.json", import.meta.url), { cache: "no-store" }).catch(() => null)
+    ]);
     if (!response.ok) throw new Error(`Seed data failed with ${response.status}`);
     state.data = await response.json();
+    state.highlights = highlightsResponse?.ok ? await highlightsResponse.json() : { highlights: [] };
     state.selectedId = state.data.meta.focusMatchId || state.data.matches[0]?.id || "";
     render();
     toggleTour(true);

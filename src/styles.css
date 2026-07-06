@@ -73,6 +73,7 @@ a {
 .header-tools,
 .focus-status,
 .source-link,
+.highlight-link,
 .match-meta span,
 .team-line,
 .group-row span:first-child,
@@ -126,7 +127,8 @@ h1 {
 .pane-heading span,
 .match-meta,
 .match-topline,
-.metric span {
+.metric span,
+.stage-chip {
   color: var(--muted);
 }
 
@@ -202,7 +204,8 @@ h1 {
 .groups-pane,
 .map-pane,
 .detail-panel,
-.third-table {
+.third-table,
+.highlights-panel {
   background: rgba(255, 255, 255, 0.88);
   border: 1px solid rgba(215, 222, 232, 0.9);
   border-radius: 8px;
@@ -610,7 +613,7 @@ h1 {
 .match-card {
   align-self: center;
   display: flex;
-  min-height: 118px;
+  min-height: 142px;
   flex-direction: column;
   justify-content: center;
   padding: 9px;
@@ -749,6 +752,59 @@ h1 {
   height: 12px;
 }
 
+.match-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.highlight-link {
+  display: inline-flex;
+  gap: 5px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0 7px;
+  color: #8a1f2d;
+  background: #fff1f2;
+  border: 1px solid rgba(212, 63, 74, 0.22);
+  border-radius: 7px;
+  font-size: 0.66rem;
+  font-weight: 850;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.highlight-link:hover {
+  color: white;
+  background: var(--red);
+  border-color: var(--red);
+}
+
+.highlight-link.is-verified {
+  color: #075c52;
+  background: var(--teal-soft);
+  border-color: rgba(15, 159, 143, 0.24);
+}
+
+.highlight-link.is-verified:hover {
+  color: white;
+  background: var(--teal);
+  border-color: var(--teal);
+}
+
+.highlight-link svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+
+.highlight-link span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .lower-panels {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 430px;
@@ -757,7 +813,8 @@ h1 {
 }
 
 .detail-panel,
-.third-table {
+.third-table,
+.highlights-panel {
   padding: 14px;
 }
 
@@ -809,6 +866,12 @@ h1 {
   color: var(--teal);
 }
 
+.detail-highlight {
+  margin-top: 12px;
+  margin-left: 10px;
+  font-size: 0.82rem;
+}
+
 .third-rows {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -849,6 +912,91 @@ h1 {
 .third-row b,
 .third-row small {
   text-align: right;
+}
+
+.highlights-panel {
+  margin-top: 18px;
+}
+
+.highlights-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.metric {
+  min-height: 62px;
+  padding: 10px;
+  background: #f8fafc;
+  border: 1px solid var(--faint);
+  border-radius: 8px;
+}
+
+.metric.good {
+  background: var(--teal-soft);
+  border-color: rgba(15, 159, 143, 0.22);
+}
+
+.metric.warn {
+  background: var(--gold-soft);
+  border-color: rgba(211, 154, 47, 0.28);
+}
+
+.metric span,
+.metric strong {
+  display: block;
+}
+
+.metric strong {
+  margin-top: 5px;
+  font-size: 1.1rem;
+}
+
+.highlight-list {
+  display: grid;
+  max-height: 460px;
+  overflow: auto;
+  border: 1px solid var(--faint);
+  border-radius: 8px;
+}
+
+.highlight-row {
+  display: grid;
+  grid-template-columns: 126px minmax(180px, 1fr) 108px 168px 132px;
+  gap: 10px;
+  align-items: center;
+  min-height: 42px;
+  padding: 7px 9px;
+  background: rgba(255, 255, 255, 0.86);
+  border-bottom: 1px solid var(--faint);
+  font-size: 0.78rem;
+}
+
+.highlight-row:last-child {
+  border-bottom: 0;
+}
+
+.highlight-row.has-video {
+  background: rgba(217, 246, 239, 0.42);
+}
+
+.highlight-row strong,
+.highlight-row span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage-chip {
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 7px;
+  background: #eef3f8;
+  border-radius: 7px;
+  font-size: 0.68rem;
+  font-weight: 850;
 }
 
 .app-footer {
@@ -972,8 +1120,19 @@ h1 {
 
   .groups-grid,
   .detail-grid,
-  .third-rows {
+  .third-rows,
+  .highlights-summary {
     grid-template-columns: 1fr;
+  }
+
+  .highlight-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    align-items: start;
+  }
+
+  .highlight-row .highlight-link {
+    width: fit-content;
   }
 
   .focus-score {
