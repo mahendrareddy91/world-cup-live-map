@@ -13,6 +13,7 @@ const parsedHighlights = JSON.parse(highlights);
 const checks = [
   ["index references app script", html.includes("/src/app.js")],
   ["app renders bracket", js.includes("renderBracket")],
+  ["app orders bracket by feeder slots", js.includes("buildBracketOrder")],
   ["app renders official highlights", js.includes("renderHighlightLink")],
   ["styles include responsive query", css.includes("@media")],
   ["seed data includes matches", Array.isArray(parsed.matches) && parsed.matches.length > 0],

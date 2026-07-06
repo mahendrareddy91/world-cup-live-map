@@ -211,6 +211,117 @@ function matchIsDimmed(match) {
   return false;
 }
 
+function sameTeam(teamA = {}, teamB = {}) {
+  if (!teamA || !teamB) return false;
+  if (teamA.id && teamB.id && teamA.id === teamB.id) return true;
+  const optionsA = teamNameOptions(teamA);
+  const optionsB = teamNameOptions(teamB);
+  return optionsA.some((option) => optionsB.includes(option));
+}
+
+function matchWinnerMatchesTeam(match, team) {
+  if (!match || !team || team.placeholder) return false;
+  if (match.winnerId && team.id && match.winnerId === team.id) return true;
+  const winner = match.competitors.find((competitor) => competitor.winner);
+  return winner ? sameTeam(winner, team) : false;
+}
+
+function parseFeederRefs(match, feederStage) {
+  const text = [
+    match.name,
+    match.shortName,
+    ...match.competitors.flatMap((team) => [team.name, team.shortName, team.abbreviation])
+  ].join(" ");
+  const refs = new Set();
+  const patterns =
+    feederStage === "round-of-16"
+      ? [/RD16\s*W(\d+)/gi, /Round of 16\s+(\d+)\s+Winner/gi]
+      : feederStage === "quarterfinals"
+        ? [/QF\s*W(\d+)/gi, /QFW(\d+)/gi, /Quarterfinal\s+(\d+)\s+Winner/gi]
+        : feederStage === "semifinals"
+          ? [/SF\s*W(\d+)/gi, /SFW(\d+)/gi, /Semifinal\s+(\d+)\s+Winner/gi]
+          : [];
+
+  for (const pattern of patterns) {
+    for (const ref of text.matchAll(pattern)) refs.add(Number(ref[1]));
+  }
+
+  return [...refs].sort((a, b) => a - b);
+}
+
+function pushUnique(list, match) {
+  if (match && !list.some((item) => item.id === match.id)) list.push(match);
+}
+
+function orderStageByNextStage(currentMatches, nextMatches, feederStage) {
+  const ordered = [];
+
+  for (const nextMatch of nextMatches) {
+    const refs = parseFeederRefs(nextMatch, feederStage);
+    if (refs.length) {
+      refs.forEach((ref) => pushUnique(ordered, currentMatches[ref - 1]));
+      continue;
+    }
+
+    const feeders = currentMatches.filter((candidate) =>
+      nextMatch.competitors.some((team) => matchWinnerMatchesTeam(candidate, team))
+    );
+    feeders.forEach((match) => pushUnique(ordered, match));
+  }
+
+  currentMatches.forEach((match) => pushUnique(ordered, match));
+  return ordered;
+}
+
+function orderRoundOf32ByRoundOf16(roundOf32Matches, roundOf16Matches) {
+  const ordered = [];
+
+  for (const roundOf16 of roundOf16Matches) {
+    for (const team of roundOf16.competitors.filter((competitor) => !competitor.placeholder)) {
+      const feeder =
+        roundOf32Matches.find(
+          (candidate) =>
+            !ordered.some((match) => match.id === candidate.id) && matchWinnerMatchesTeam(candidate, team)
+        ) ||
+        roundOf32Matches.find(
+          (candidate) =>
+            !ordered.some((match) => match.id === candidate.id) &&
+            candidate.competitors.some((competitor) => sameTeam(competitor, team))
+        );
+      pushUnique(ordered, feeder);
+    }
+  }
+
+  roundOf32Matches.forEach((match) => pushUnique(ordered, match));
+  return ordered;
+}
+
+function buildBracketOrder() {
+  const roundOf32 = state.data.matches.filter((match) => match.stage === "round-of-32");
+  const roundOf16 = state.data.matches.filter((match) => match.stage === "round-of-16");
+  const quarterfinals = state.data.matches.filter((match) => match.stage === "quarterfinals");
+  const semifinals = state.data.matches.filter((match) => match.stage === "semifinals");
+  const final = state.data.matches.filter((match) => match.stage === "final");
+
+  const orderedSemifinals = final.length
+    ? orderStageByNextStage(semifinals, final, "semifinals")
+    : semifinals;
+  const orderedQuarterfinals = orderedSemifinals.length
+    ? orderStageByNextStage(quarterfinals, orderedSemifinals, "quarterfinals")
+    : quarterfinals;
+  const orderedRoundOf16 = orderedQuarterfinals.length
+    ? orderStageByNextStage(roundOf16, orderedQuarterfinals, "round-of-16")
+    : roundOf16;
+
+  return {
+    "round-of-32": orderRoundOf32ByRoundOf16(roundOf32, orderedRoundOf16),
+    "round-of-16": orderedRoundOf16,
+    quarterfinals: orderedQuarterfinals,
+    semifinals: orderedSemifinals,
+    final
+  };
+}
+
 function getSelectedMatch() {
   if (!state.data) return null;
   return (
@@ -222,7 +333,10 @@ function getSelectedMatch() {
 }
 
 function getStageMatches(slug) {
-  return state.data.matches.filter((match) => match.stage === slug);
+  if (slug === "group-stage" || slug === "3rd-place-match") {
+    return state.data.matches.filter((match) => match.stage === slug);
+  }
+  return buildBracketOrder()[slug] || state.data.matches.filter((match) => match.stage === slug);
 }
 
 function rowStartFor(index, span) {
