@@ -1,9 +1,14 @@
 import { readFile } from "node:fs/promises";
+import { AUSTRALIA_CUP_FIXTURES, COMPETITIONS } from "../src/football-catalog.js";
+import { buildFootballIcs } from "../src/football-calendar.js";
 
-const [html, js, css, data, highlights, timelines] = await Promise.all([
+const [html, js, css, main, portal, portalCss, data, highlights, timelines] = await Promise.all([
   readFile("index.html", "utf8"),
   readFile("src/app.js", "utf8"),
   readFile("src/styles.css", "utf8"),
+  readFile("src/main.js", "utf8"),
+  readFile("src/portal.js", "utf8"),
+  readFile("src/portal.css", "utf8"),
   readFile("src/data/worldCupData.json", "utf8"),
   readFile("src/data/youtubeHighlights.json", "utf8"),
   readFile("src/data/matchTimelines.json", "utf8")
@@ -116,9 +121,34 @@ const mixedQuarterfinals = quarterfinals.filter(
 );
 const quarterfinalFeederRefs = quarterfinals.map((match) => feederRefsForNextMatch(match, roundOf16, "round-of-16"));
 const mixedQuarterfinalRefs = mixedQuarterfinals.map((match) => feederRefsForNextMatch(match, roundOf16, "round-of-16"));
+const clubCalendar = buildFootballIcs(
+  AUSTRALIA_CUP_FIXTURES.slice(0, 1),
+  "Football 2026 Test",
+  new Date("2026-07-10T00:00:00Z")
+);
 
 const checks = [
-  ["index references app script", html.includes("/src/app.js")],
+  ["index references shared app entry", html.includes("/src/main.js")],
+  ["shared entry routes home, world cup, and leagues", main.includes('"world-cup"') && main.includes('"leagues"')],
+  ["portal renders home and league dashboard", portal.includes("renderHome") && portal.includes("renderLeagueDashboard")],
+  ["portal includes official Australian watch links", portal.includes("Watch in Australia")],
+  ["portal includes followed competition calendar", portal.includes("downloadCalendar")],
+  ["club calendar emits a valid event", clubCalendar.includes("BEGIN:VEVENT") && clubCalendar.includes("APIA Leichhardt FC vs Peninsula Power FC")],
+  ["portal includes live refresh", portal.includes("refreshIntervalMs")],
+  ["league catalog covers major regions", new Set(COMPETITIONS.map((item) => item.region)).size === 4],
+  [
+    "league catalog entries include format and viewing guidance",
+    COMPETITIONS.every(
+      (item) => item.format && item.cricket && item.watchName && item.watchUrl && item.officialUrl && item.calendar
+    )
+  ],
+  [
+    "live league slugs are unique",
+    new Set(COMPETITIONS.filter((item) => item.espnSlug).map((item) => item.espnSlug)).size ===
+      COMPETITIONS.filter((item) => item.espnSlug).length
+  ],
+  ["league catalog includes current Australia Cup fixtures", AUSTRALIA_CUP_FIXTURES.length === 16],
+  ["portal styles include mobile layout", portalCss.includes("@media (max-width: 700px)")],
   ["app renders bracket", js.includes("renderBracket")],
   ["app orders bracket by feeder slots", js.includes("buildBracketOrder")],
   ["app resolves mixed real-plus-placeholder feeders", js.includes("feederRefsForNextMatch")],

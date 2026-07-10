@@ -1747,6 +1747,7 @@ async function init() {
     toggleTour(true);
     scheduleAutoRefresh();
     loadTimeline(state.selectedId);
+    refreshLiveData({ silent: true });
   } catch (error) {
     renderError(error.message);
   }
